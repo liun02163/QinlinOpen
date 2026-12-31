@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
-    android:configure="top.rpone.qinlinopen.widget.DoorWidgetConfigureActivity"
+    android:configure="app.qinlin.door.widget.DoorWidgetConfigureActivity"
     android:initialKeyguardLayout="@layout/widget_door_wide"
     android:initialLayout="@layout/widget_door_wide"
     android:maxHeight="240dp"

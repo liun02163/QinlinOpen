@@ -5,10 +5,10 @@ plugins {
 }
 
 android {
-    namespace = "top.rpone.qinlinopen"
+    namespace = "app.qinlin.door"
     compileSdk = 36
     defaultConfig {
-        applicationId = "top.rpone.qinlinopen"
+        applicationId = "app.qinlin.door"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

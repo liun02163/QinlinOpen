@@ -37,7 +37,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```bash
 android run --device=<serial> \
   --apks=app/build/outputs/apk/debug/app-debug.apk \
-  --activity=top.rpone.qinlinopen.MainActivity
+  --activity=app.qinlin.door.MainActivity
 ```
 
 ## 工作方式
