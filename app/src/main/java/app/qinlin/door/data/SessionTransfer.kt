@@ -18,6 +18,7 @@ object SessionTransfer {
       .put("sessionId", configuration.sessionId)
       .put("userId", configuration.userId.orEmpty())
       .put("phone", configuration.phone)
+      .put("sessionUpdatedAt", configuration.sessionUpdatedAt)
       .toString().toByteArray(Charsets.UTF_8)
     val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
     val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
@@ -47,6 +48,7 @@ object SessionTransfer {
       userId = root.optString("userId").takeIf(String::isNotBlank),
       phone = root.optString("phone"),
       selectedKey = null,
+      sessionUpdatedAt = root.optLong("sessionUpdatedAt", 0),
     )
   }
 

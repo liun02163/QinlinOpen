@@ -18,6 +18,8 @@ data class SavedConfiguration(
   val userId: String?,
   val phone: String,
   val selectedKey: DoorKey?,
+  // 登录态产生时间（epoch 秒），双向同步比新旧用；旧版本存的为 0
+  val sessionUpdatedAt: Long = 0,
 )
 
 class SecureStore(context: Context) {
@@ -33,6 +35,7 @@ class SecureStore(context: Context) {
           userId = root.optString("userId").takeIf(String::isNotBlank),
           phone = root.optString("phone"),
           selectedKey = root.optJSONObject("selectedKey")?.toDoorKey(),
+          sessionUpdatedAt = root.optLong("sessionUpdatedAt", 0),
         )
       }
       .getOrNull()
@@ -44,6 +47,7 @@ class SecureStore(context: Context) {
         .put("sessionId", configuration.sessionId)
         .put("userId", configuration.userId.orEmpty())
         .put("phone", configuration.phone)
+        .put("sessionUpdatedAt", configuration.sessionUpdatedAt)
     configuration.selectedKey?.let { key ->
       root.put("selectedKey", key.toJson())
     }

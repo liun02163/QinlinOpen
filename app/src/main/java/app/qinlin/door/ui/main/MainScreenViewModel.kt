@@ -50,7 +50,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
   val messages: SharedFlow<String> = _messages.asSharedFlow()
 
   init {
-    if (configuration != null) refreshDoors() else syncDown(silent = true)
+    if (store.loadSyncSettings() != null) syncNow() else if (configuration != null) refreshDoors()
   }
 
   fun syncSettings(): Pair<String, String>? = store.loadSyncSettings()
@@ -60,7 +60,12 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     if (passphrase.length < 6) { showMessage("口令至少6位"); return }
     if (serverUrl.isBlank()) { showMessage("填同步服务地址"); return }
     launchRequest {
-      SessionSync.upload(serverUrl, passphrase, SessionTransfer.export(current, passphrase))
+      val stamped =
+        if (current.sessionUpdatedAt > 0) current
+        else current.copy(sessionUpdatedAt = System.currentTimeMillis() / 1000)
+      configuration = stamped
+      store.save(stamped)
+      SessionSync.upload(serverUrl, passphrase, SessionTransfer.export(stamped, passphrase))
       store.saveSyncSettings(serverUrl.trim(), passphrase)
       showMessage("登录态已同步上传")
     }
@@ -92,6 +97,42 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
       _uiState.update { it.copy(loggedIn = true, phone = imported.phone) }
       loadDoors()
       showMessage("登录态已同步")
+    }
+  }
+
+  /** 双向同步：比登录态时间戳，本地新上传、服务端新拉取，相同不动。 */
+  fun syncNow() {
+    val settings = store.loadSyncSettings() ?: return
+    launchRequest {
+      val blob = SessionSync.download(settings.first, settings.second)
+      val local = configuration
+      if (blob == null) {
+        if (local != null) {
+          val stamped =
+            if (local.sessionUpdatedAt > 0) local
+            else local.copy(sessionUpdatedAt = System.currentTimeMillis() / 1000)
+          configuration = stamped
+          store.save(stamped)
+          SessionSync.upload(settings.first, settings.second, SessionTransfer.export(stamped, settings.second))
+        }
+        return@launchRequest
+      }
+      val remote = SessionTransfer.import(blob, settings.second)
+      when {
+        local == null || remote.sessionUpdatedAt > local.sessionUpdatedAt ||
+          (remote.sessionUpdatedAt == local.sessionUpdatedAt && remote.sessionId != local.sessionId) -> {
+          configuration = remote
+          store.save(remote)
+          _uiState.update { it.copy(loggedIn = true, phone = remote.phone) }
+          loadDoors()
+          showMessage("登录态已同步")
+        }
+        local.sessionUpdatedAt > remote.sessionUpdatedAt -> {
+          SessionSync.upload(settings.first, settings.second, SessionTransfer.export(local, settings.second))
+          loadDoors()
+        }
+        else -> loadDoors()
+      }
     }
   }
 
@@ -130,6 +171,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
           userId = session.userId,
           phone = phone,
           selectedKey = null,
+          sessionUpdatedAt = System.currentTimeMillis() / 1000,
         )
       store.save(requireNotNull(configuration))
       _uiState.update {
