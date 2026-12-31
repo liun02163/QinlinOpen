@@ -91,7 +91,23 @@ class SecureStore(context: Context) {
   }
 
   fun clear() {
+    val sync = preferences.getString(PREF_SYNC, null)
     preferences.edit().clear().apply()
+    if (sync != null) preferences.edit().putString(PREF_SYNC, sync).apply()
+  }
+
+  fun saveSyncSettings(serverUrl: String, passphrase: String) {
+    val root = JSONObject().put("serverUrl", serverUrl).put("passphrase", passphrase)
+    preferences.edit().putString(PREF_SYNC, encrypt(root.toString())).apply()
+  }
+
+  fun loadSyncSettings(): Pair<String, String>? {
+    val encrypted = preferences.getString(PREF_SYNC, null) ?: return null
+    return runCatching {
+        val root = JSONObject(decrypt(encrypted))
+        root.getString("serverUrl") to root.getString("passphrase")
+      }
+      .getOrNull()
   }
 
   private fun widgetPreference(appWidgetId: Int) = "$PREF_WIDGET_PREFIX$appWidgetId"
@@ -164,6 +180,7 @@ class SecureStore(context: Context) {
 
   companion object {
     private const val PREF_CREDENTIALS = "credentials"
+    private const val PREF_SYNC = "sync_settings"
     private const val PREF_DOOR_ORDER = "door_order"
     private const val PREF_WIDGET_PREFIX = "widget_key_"
     private const val KEY_ALIAS = "qinlin_open_credentials_v1"

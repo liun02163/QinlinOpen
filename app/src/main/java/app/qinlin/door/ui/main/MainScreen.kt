@@ -88,6 +88,9 @@ fun MainScreen(
     onLogout = viewModel::logout,
     onExportSession = viewModel::exportSession,
     onImportSession = viewModel::importSession,
+    syncSettings = viewModel.syncSettings(),
+    onSyncUp = viewModel::syncUp,
+    onSyncDown = { url, pass -> viewModel.syncDown(url, pass) },
     modifier = modifier,
   )
 }
@@ -106,6 +109,9 @@ internal fun MainScreen(
   onLogout: () -> Unit,
   onExportSession: (String) -> String?,
   onImportSession: (String, String) -> Unit,
+  syncSettings: Pair<String, String>? = null,
+  onSyncUp: (String, String) -> Unit = { _, _ -> },
+  onSyncDown: (String, String) -> Unit = { _, _ -> },
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -160,6 +166,7 @@ internal fun MainScreen(
           Text("登录并读取钥匙")
         }
       }
+      item { SessionSyncSection(loggedIn = false, settings = syncSettings, onSyncUp = onSyncUp, onSyncDown = onSyncDown) }
       item { SessionTransferSection(loggedIn = false, onExportSession = onExportSession, onImportSession = onImportSession) }
     } else {
       item {
@@ -275,6 +282,7 @@ internal fun MainScreen(
         }
       }
 
+      item { SessionSyncSection(loggedIn = true, settings = syncSettings, onSyncUp = onSyncUp, onSyncDown = onSyncDown) }
       item { SessionTransferSection(loggedIn = true, onExportSession = onExportSession, onImportSession = onImportSession) }
       item {
         HorizontalDivider()
@@ -456,6 +464,44 @@ internal fun SessionTransferSection(
         onClick = { onImportSession(importText, passphrase) },
         modifier = Modifier.fillMaxWidth(),
       ) { Text("导入登录态") }
+    }
+  }
+}
+
+
+@Composable
+internal fun SessionSyncSection(
+  loggedIn: Boolean,
+  settings: Pair<String, String>?,
+  onSyncUp: (String, String) -> Unit,
+  onSyncDown: (String, String) -> Unit,
+) {
+  var serverUrl by remember { mutableStateOf(settings?.first.orEmpty()) }
+  var passphrase by remember { mutableStateOf(settings?.second.orEmpty()) }
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    HorizontalDivider()
+    Text("登录态同步", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    OutlinedTextField(
+      value = serverUrl,
+      onValueChange = { serverUrl = it },
+      modifier = Modifier.fillMaxWidth(),
+      label = { Text("同步服务地址") },
+      singleLine = true,
+    )
+    OutlinedTextField(
+      value = passphrase,
+      onValueChange = { passphrase = it },
+      modifier = Modifier.fillMaxWidth(),
+      label = { Text("同步口令（至少6位，各设备一致）") },
+      singleLine = true,
+    )
+    if (loggedIn) {
+      OutlinedButton(onClick = { onSyncUp(serverUrl, passphrase) }, modifier = Modifier.fillMaxWidth()) {
+        Text("上传登录态到同步服务")
+      }
+    }
+    OutlinedButton(onClick = { onSyncDown(serverUrl, passphrase) }, modifier = Modifier.fillMaxWidth()) {
+      Text("从同步服务拉取登录态")
     }
   }
 }

@@ -8,6 +8,7 @@ import app.qinlin.door.data.QinlinApi
 import app.qinlin.door.data.QinlinApiException
 import app.qinlin.door.data.SavedConfiguration
 import app.qinlin.door.data.SecureStore
+import app.qinlin.door.data.SessionSync
 import app.qinlin.door.data.SessionTransfer
 import app.qinlin.door.shortcut.DoorShortcuts
 import app.qinlin.door.widget.DoorWidgetProvider
@@ -49,7 +50,49 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
   val messages: SharedFlow<String> = _messages.asSharedFlow()
 
   init {
-    if (configuration != null) refreshDoors()
+    if (configuration != null) refreshDoors() else syncDown(silent = true)
+  }
+
+  fun syncSettings(): Pair<String, String>? = store.loadSyncSettings()
+
+  fun syncUp(serverUrl: String, passphrase: String) {
+    val current = configuration ?: run { showMessage("先登录再同步"); return }
+    if (passphrase.length < 6) { showMessage("口令至少6位"); return }
+    if (serverUrl.isBlank()) { showMessage("填同步服务地址"); return }
+    launchRequest {
+      SessionSync.upload(serverUrl, passphrase, SessionTransfer.export(current, passphrase))
+      store.saveSyncSettings(serverUrl.trim(), passphrase)
+      showMessage("登录态已同步上传")
+    }
+  }
+
+  fun syncDown(serverUrl: String? = null, passphrase: String? = null, silent: Boolean = false) {
+    val settings =
+      if (serverUrl != null && passphrase != null) serverUrl to passphrase
+      else store.loadSyncSettings()
+    if (settings == null) {
+      if (!silent) showMessage("先填同步服务地址和口令")
+      return
+    }
+    if (settings.second.length < 6) { showMessage("口令至少6位"); return }
+    launchRequest {
+      val blob = SessionSync.download(settings.first, settings.second)
+      if (blob == null) {
+        if (!silent) showMessage("同步服务上还没有登录态")
+        return@launchRequest
+      }
+      val imported = SessionTransfer.import(blob, settings.second)
+      if (imported.sessionId == configuration?.sessionId) {
+        if (!silent) showMessage("已是最新登录态")
+        return@launchRequest
+      }
+      configuration = imported
+      store.save(imported)
+      store.saveSyncSettings(settings.first.trim(), settings.second)
+      _uiState.update { it.copy(loggedIn = true, phone = imported.phone) }
+      loadDoors()
+      showMessage("登录态已同步")
+    }
   }
 
   fun setPhone(value: String) {
@@ -97,6 +140,11 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
       }
       loadDoors()
       showMessage("登录成功")
+      store.loadSyncSettings()?.let { (url, pass) ->
+        runCatching {
+          SessionSync.upload(url, pass, SessionTransfer.export(requireNotNull(configuration), pass))
+        }
+      }
     }
   }
 
