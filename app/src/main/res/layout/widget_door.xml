@@ -6,7 +6,7 @@
     android:background="@drawable/widget_background"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <FrameLayout
         android:layout_width="44dp"
@@ -35,8 +35,10 @@
         android:layout_marginTop="8dp"
         android:text="@string/widget_action"
         android:textColor="#FFFFFFFF"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+            android:includeFontPadding="false"
+        android:textSize="18sp"
+        android:includeFontPadding="false"
+            android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_door_name"
@@ -48,7 +50,8 @@
         android:maxLines="1"
         android:text="@string/widget_unconfigured"
         android:textColor="#D9FFFFFF"
-        android:textSize="13sp" />
+            android:includeFontPadding="false"
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/widget_community_name"
@@ -59,5 +62,6 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="#BFFFFFFF"
-        android:textSize="11sp" />
+            android:includeFontPadding="false"
+        android:textSize="10sp" />
 </LinearLayout>

@@ -6,7 +6,7 @@
     android:background="@drawable/widget_background"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="14dp">
+    android:padding="10dp">
 
     <FrameLayout
         android:layout_width="42dp"
@@ -41,7 +41,9 @@
             android:layout_height="wrap_content"
             android:text="@string/widget_action"
             android:textColor="#FFFFFFFF"
-            android:textSize="17sp"
+            android:includeFontPadding="false"
+            android:textSize="16sp"
+            android:includeFontPadding="false"
             android:textStyle="bold" />
 
         <TextView
@@ -53,7 +55,8 @@
             android:maxLines="1"
             android:text="@string/widget_unconfigured"
             android:textColor="#D9FFFFFF"
-            android:textSize="13sp" />
+            android:includeFontPadding="false"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/widget_community_name"
@@ -63,6 +66,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#BFFFFFFF"
-            android:textSize="11sp" />
+            android:includeFontPadding="false"
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>
