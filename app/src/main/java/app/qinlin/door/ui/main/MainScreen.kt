@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +86,8 @@ fun MainScreen(
     onMoveDoor = viewModel::moveDoor,
     onDoorOrderChanged = viewModel::persistDoorOrder,
     onLogout = viewModel::logout,
+    onExportSession = viewModel::exportSession,
+    onImportSession = viewModel::importSession,
     modifier = modifier,
   )
 }
@@ -101,6 +104,8 @@ internal fun MainScreen(
   onMoveDoor: (Int, Int) -> Unit,
   onDoorOrderChanged: () -> Unit,
   onLogout: () -> Unit,
+  onExportSession: (String) -> String?,
+  onImportSession: (String, String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -155,6 +160,7 @@ internal fun MainScreen(
           Text("登录并读取钥匙")
         }
       }
+      item { SessionTransferSection(loggedIn = false, onExportSession = onExportSession, onImportSession = onImportSession) }
     } else {
       item {
         Row(
@@ -269,6 +275,7 @@ internal fun MainScreen(
         }
       }
 
+      item { SessionTransferSection(loggedIn = true, onExportSession = onExportSession, onImportSession = onImportSession) }
       item {
         HorizontalDivider()
         Spacer(Modifier.height(4.dp))
@@ -405,3 +412,50 @@ private class DoorReorderState(private val listState: LazyListState) {
 }
 
 private const val FIRST_DOOR_ITEM_INDEX = 2
+
+
+@Composable
+internal fun SessionTransferSection(
+  loggedIn: Boolean,
+  onExportSession: (String) -> String?,
+  onImportSession: (String, String) -> Unit,
+) {
+  val context = LocalContext.current
+  var passphrase by remember { mutableStateOf("") }
+  var importText by remember { mutableStateOf("") }
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    HorizontalDivider()
+    Text(if (loggedIn) "导出登录态到其他手机" else "从其他手机导入登录态", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    OutlinedTextField(
+      value = passphrase,
+      onValueChange = { passphrase = it },
+      modifier = Modifier.fillMaxWidth(),
+      label = { Text("自设口令（至少6位，两台一致）") },
+      singleLine = true,
+    )
+    if (loggedIn) {
+      OutlinedButton(
+        onClick = {
+          val exported = onExportSession(passphrase)
+          if (exported != null) {
+            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("qinlin-session", exported))
+            Toast.makeText(context, "已复制，发到另一台手机粘贴导入", Toast.LENGTH_LONG).show()
+          }
+        },
+        modifier = Modifier.fillMaxWidth(),
+      ) { Text("加密导出并复制") }
+    } else {
+      OutlinedTextField(
+        value = importText,
+        onValueChange = { importText = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("粘贴导出文本") },
+      )
+      OutlinedButton(
+        onClick = { onImportSession(importText, passphrase) },
+        modifier = Modifier.fillMaxWidth(),
+      ) { Text("导入登录态") }
+    }
+  }
+}

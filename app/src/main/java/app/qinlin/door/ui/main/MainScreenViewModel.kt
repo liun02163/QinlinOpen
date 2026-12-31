@@ -8,6 +8,7 @@ import app.qinlin.door.data.QinlinApi
 import app.qinlin.door.data.QinlinApiException
 import app.qinlin.door.data.SavedConfiguration
 import app.qinlin.door.data.SecureStore
+import app.qinlin.door.data.SessionTransfer
 import app.qinlin.door.widget.DoorWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -149,6 +150,23 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
   fun persistDoorOrder() {
     val doors = uiState.value.doors
     viewModelScope.launch(Dispatchers.IO) { store.saveDoorOrder(doors) }
+  }
+
+  fun exportSession(passphrase: String): String? {
+    val current = configuration ?: return null
+    if (passphrase.length < 6) { showMessage("口令至少6位"); return null }
+    return SessionTransfer.export(current, passphrase)
+  }
+
+  fun importSession(text: String, passphrase: String) {
+    if (passphrase.length < 6) { showMessage("口令至少6位"); return }
+    val imported = runCatching { SessionTransfer.import(text, passphrase) }
+      .getOrElse { showMessage(it.message ?: "导入失败"); return }
+    configuration = imported
+    store.save(imported)
+    _uiState.update { it.copy(loggedIn = true, phone = imported.phone) }
+    refreshDoors()
+    showMessage("登录态导入成功")
   }
 
   fun logout() {
