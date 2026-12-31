@@ -9,6 +9,7 @@ import app.qinlin.door.data.QinlinApiException
 import app.qinlin.door.data.SavedConfiguration
 import app.qinlin.door.data.SecureStore
 import app.qinlin.door.data.SessionTransfer
+import app.qinlin.door.shortcut.DoorShortcuts
 import app.qinlin.door.widget.DoorWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -173,6 +174,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     configuration = null
     store.clear()
     _uiState.value = MainScreenUiState()
+    DoorShortcuts.clear(getApplication())
     DoorWidgetProvider.updateAll(getApplication())
     showMessage("已退出")
   }
@@ -187,6 +189,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
       )
     }
     if (doors.isEmpty()) showMessage("没有可用钥匙")
+    DoorShortcuts.publish(getApplication(), doors)
     DoorWidgetProvider.updateAll(getApplication())
   }
 
