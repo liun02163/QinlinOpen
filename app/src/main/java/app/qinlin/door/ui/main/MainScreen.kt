@@ -476,18 +476,11 @@ internal fun SessionSyncSection(
   onSyncUp: (String, String) -> Unit,
   onSyncDown: (String, String) -> Unit,
 ) {
-  var serverUrl by remember { mutableStateOf(settings?.first.orEmpty()) }
+  val serverUrl = app.qinlin.door.data.SessionSync.DEFAULT_URL
   var passphrase by remember { mutableStateOf(settings?.second.orEmpty()) }
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     HorizontalDivider()
     Text("登录态同步", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    OutlinedTextField(
-      value = serverUrl,
-      onValueChange = { serverUrl = it },
-      modifier = Modifier.fillMaxWidth(),
-      label = { Text("同步服务地址") },
-      singleLine = true,
-    )
     OutlinedTextField(
       value = passphrase,
       onValueChange = { passphrase = it },

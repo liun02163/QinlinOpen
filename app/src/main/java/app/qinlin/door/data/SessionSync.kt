@@ -8,6 +8,9 @@ import org.json.JSONObject
 
 /** 登录态同步：服务端只存口令加密文本，鉴权令牌由口令派生。 */
 object SessionSync {
+  // 同步服务地址写死（陛下 2026-12-31 定，不用填）
+  const val DEFAULT_URL = "https://airtype.lz27.ggff.net:9443/qinlin"
+
   fun token(passphrase: String): String =
     MessageDigest.getInstance("SHA-256")
       .digest("$passphrase:qinlin-sync-v1".toByteArray(StandardCharsets.UTF_8))

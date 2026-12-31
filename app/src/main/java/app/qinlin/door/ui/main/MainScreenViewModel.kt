@@ -81,7 +81,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     }
     if (settings.second.length < 6) { showMessage("口令至少6位"); return }
     launchRequest {
-      val blob = SessionSync.download(settings.first, settings.second)
+      val blob = SessionSync.download(SessionSync.DEFAULT_URL, settings.second)
       if (blob == null) {
         if (!silent) showMessage("同步服务上还没有登录态")
         return@launchRequest
@@ -104,7 +104,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
   fun syncNow() {
     val settings = store.loadSyncSettings() ?: return
     launchRequest {
-      val blob = SessionSync.download(settings.first, settings.second)
+      val blob = SessionSync.download(SessionSync.DEFAULT_URL, settings.second)
       val local = configuration
       if (blob == null) {
         if (local != null) {
@@ -113,7 +113,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
             else local.copy(sessionUpdatedAt = System.currentTimeMillis() / 1000)
           configuration = stamped
           store.save(stamped)
-          SessionSync.upload(settings.first, settings.second, SessionTransfer.export(stamped, settings.second))
+          SessionSync.upload(SessionSync.DEFAULT_URL, settings.second, SessionTransfer.export(stamped, settings.second))
         }
         return@launchRequest
       }
@@ -128,7 +128,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
           showMessage("登录态已同步")
         }
         local.sessionUpdatedAt > remote.sessionUpdatedAt -> {
-          SessionSync.upload(settings.first, settings.second, SessionTransfer.export(local, settings.second))
+          SessionSync.upload(SessionSync.DEFAULT_URL, settings.second, SessionTransfer.export(local, settings.second))
           loadDoors()
         }
         else -> loadDoors()
@@ -182,9 +182,9 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
       }
       loadDoors()
       showMessage("登录成功")
-      store.loadSyncSettings()?.let { (url, pass) ->
+      store.loadSyncSettings()?.let { (_, pass) ->
         runCatching {
-          SessionSync.upload(url, pass, SessionTransfer.export(requireNotNull(configuration), pass))
+          SessionSync.upload(SessionSync.DEFAULT_URL, pass, SessionTransfer.export(requireNotNull(configuration), pass))
         }
       }
     }
