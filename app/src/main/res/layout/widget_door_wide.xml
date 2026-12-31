@@ -43,7 +43,6 @@
             android:textColor="#FFFFFFFF"
             android:includeFontPadding="false"
             android:textSize="16sp"
-            android:includeFontPadding="false"
             android:textStyle="bold" />
 
         <TextView
