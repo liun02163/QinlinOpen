@@ -99,7 +99,7 @@ class QinlinApi(private val context: Context) {
       .flatMap { (communityId, communityName) ->
         val response =
           signedMultipartPost(
-            endpoint = "app/user/v2/queryUserDoorByCacheNew",
+            endpoint = "app/user/v2/queryAllUserDoorByCache",
             sessionId = sessionId,
             fields = linkedMapOf("communityId" to numericOrString(communityId)),
           )
